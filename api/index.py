@@ -14,8 +14,14 @@
 
 Локальный запуск:  uvicorn api.index:app --port 8123
 """
+import os
 import sys
 from pathlib import Path
+
+# Защита от конфликта телеметрии FastAPI (>=0.129 содержит NativeTelemetry,
+# чей вызов _logs.get_logger() несовместим с рантаймом Vercel -> HTTP 500).
+# Автоматически активируется, если fastapi когда-нибудь обновят.
+os.environ.setdefault("OTEL_SDK_DISABLED", "true")
 
 _ROOT = Path(__file__).resolve().parent.parent
 for _p in (str(_ROOT), str(_ROOT / "bot")):
