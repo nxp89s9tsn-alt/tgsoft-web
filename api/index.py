@@ -1,16 +1,19 @@
 # -*- coding: utf-8 -*-
-"""GIFTUM API — сборка приложения.
+"""GIFTUM API — сборка приложения (v5: информационная NFT-платформа).
 
 Слои:
-  marketplaces/ — адаптеры внешних источников (Portals — primary, TonAPI — фолбэк,
-                  Getgems — недоступен, помечен disabled)
-  services/     — единый каталог (GiftDTO), изображения, Telegram initData
-  routers/      — HTTP-контракт (gifts, economy)
-  ../miniapp/   — статика фронтенда (/app)
+  marketplaces/      — адаптеры источников (Portals — primary, TonAPI — фолбэк
+                       фото, Getgems — недоступен, помечен disabled)
+  services/          — единый каталог (GiftDTO), изображения, initData,
+                       MarketSync: серверная синхронизация floor каждые 60 минут
+  routers/           — HTTP-контракт (gifts, market, profile)
+  ../miniapp/        — статика фронтенда
+
+Казино-механики (кейсы/апгрейды/бонусы) удалены по спецификации: приложение —
+информационный интерфейс NFT без ставок, депозитов и случайных выигрышей.
 
 Локальный запуск:  uvicorn api.index:app --port 8123
 """
-import os
 import sys
 from pathlib import Path
 
@@ -24,20 +27,23 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
 from .marketplaces.registry import GiftRegistry  # noqa: E402
-from .routers import economy, gifts  # noqa: E402
+from .routers import gifts, market, profile  # noqa: E402
 from .services.gifts import GiftsService  # noqa: E402
 from .services.images import ImageService  # noqa: E402
+from .services.market_sync import MarketSync  # noqa: E402
 
-app = FastAPI(title="GIFTUM API", version="4.0.0")
+app = FastAPI(title="GIFTUM API", version="5.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 
 registry = GiftRegistry()
 gifts_service = GiftsService(registry)
 image_service = ImageService(gifts_service)
+market_sync = MarketSync(registry)   # фоновая синхронизация каждые 60 минут
 
-app.include_router(gifts.build_router(gifts_service, image_service))
-app.include_router(economy.build_router(gifts_service))
+app.include_router(gifts.build_router(gifts_service, image_service, market_sync))
+app.include_router(market.build_router(registry, market_sync))
+app.include_router(profile.build_router())
 
 # статика мини-аппа (SPA без сборки); на Vercel отдаётся через @vercel/static
 _miniapp = _ROOT / "miniapp"
@@ -47,4 +53,5 @@ if _miniapp.exists():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "service": "giftum", "version": "4.0.0"}
+    return {"ok": True, "service": "giftum", "version": "5.0.0",
+            "sync": market_sync.status()}

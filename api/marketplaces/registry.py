@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 
 from ..cache import TTLCache
@@ -33,7 +34,8 @@ class GiftRegistry:
 
     def __init__(self, portals: MarketplaceAdapter | None = None,
                  tonapi: TonApiAdapter | None = None):
-        self.portals = portals or PortalsAdapter()
+        # BUGFIX аудита: токен из env раньше игнорировался — адаптер создавался без него
+        self.portals = portals or PortalsAdapter(token=os.getenv("PORTALS_TOKEN", ""))
         self.tonapi = tonapi or TonApiAdapter()
         self.getgems = GetgemsAdapterStub()
         self.cache = TTLCache()
@@ -42,12 +44,15 @@ class GiftRegistry:
         self._addresses: dict[str, str] = {}
 
     # ---------- основной снапшот ----------
-    def snapshot(self) -> tuple[list[dict], bool, str]:
-        """[(RawCollection...) как dict], stale, error. TTL 90с, stale-while-error."""
+    def snapshot(self, force: bool = False) -> tuple[list[dict], bool, str]:
+        """[(RawCollection...) как dict], stale, error. TTL задаёт адаптер
+        (60 мин — по регламенту синхронизации), stale-while-error.
+        force=True — игнорировать TTL и сходить в источник прямо сейчас."""
         key = "collections"
-        hit = self.cache.get(key)
-        if hit is not None:
-            return hit, False, ""
+        if not force:
+            hit = self.cache.get(key)
+            if hit is not None:
+                return hit, False, ""
         err = ""
         if self.cache.flight(key):
             try:

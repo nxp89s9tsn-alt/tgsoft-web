@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Каталог-сервис: единый DTO поверх реестра, пагинация/поиск/сортировка,
-маппинг предметов экономики на живые коллекции по slug."""
+пакетная выдача по slugs."""
 from __future__ import annotations
 
 import logging
@@ -62,20 +62,23 @@ class GiftsService:
         return None
 
     def by_slugs(self, slugs: list[str]) -> dict[str, Gift]:
-        """Карта slug -> Gift для предметов экономики (кейсы/инвентарь)."""
+        """Карта slug -> Gift (избранное, пакетные запросы фронта).
+        BUGFIX аудита: в TonAPI-фолбэк раньше передавался SLUG вместо имени
+        коллекции — поиск 'algorithmcup' не находил 'Algorithm Cup'."""
         rows, _, _ = self.registry.snapshot()
+        name_of = {r["slug"]: (r.get("name") or r["slug"]) for r in rows}
         want = set(slugs)
         out: dict[str, Gift] = {}
         for r in rows:
             if r["slug"] in want:
                 out[r["slug"]] = self.registry.gift_for(r)
-        # коллекции без фото: кеш реестра, затем TonAPI-фолбэк
-        need_fallback = []
+        # коллекции без фото: кеш реестра, затем TonAPI-фолбэк по НАСТОЯЩЕМУ имени
+        need_fallback: list[tuple[str, str]] = []
         for s in slugs:
             g = out.get(s)
             if g is None:
-                out[s] = Gift(slug=s, name=s, sources=[], updated_at=None)
-                need_fallback.append(s)
+                out[s] = Gift(slug=s, name=name_of.get(s, s), sources=[], updated_at=None)
+                need_fallback.append((s, name_of.get(s, s)))
             elif not g.image:
                 img = self.registry.image_url(s)
                 if img:
@@ -84,10 +87,10 @@ class GiftsService:
                     if "tonapi" not in g.sources:
                         g.sources.append("tonapi")
                 else:
-                    need_fallback.append(s)
+                    need_fallback.append((s, g.name or name_of.get(s, s)))
         if need_fallback:
-            self.registry.fill_missing([(s, s) for s in need_fallback])
-            for s in need_fallback:
+            self.registry.fill_missing(need_fallback)
+            for s, _name in need_fallback:
                 img = self.registry.image_url(s)
                 if img:
                     out[s].image = img
