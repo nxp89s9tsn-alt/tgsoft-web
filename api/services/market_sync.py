@@ -11,6 +11,9 @@
   4. Метаданные последней успешной синхронизации сохраняются на диск (/tmp,
      best-effort в рамках жизни инстанса) и читаются при холодном старте.
   5. /api/market/status отдаёт честные last_sync_at / age / next_sync.
+  6. После каждой успешной синхронизации фоново прогревается TonAPI-фолбэк
+     изображений для коллекций без фото в Portals: холодный инстанс сам
+     закрывает пробелы за ~10 с, не блокируя ответы API.
 """
 from __future__ import annotations
 
@@ -35,7 +38,7 @@ def _iso(ts: float) -> str | None:
 
 
 class MarketSync:
-    """Обёртка над реестром: расписанием 60-мин + ленивое обновление + метрики."""
+    """Обёртка над реестром: расписание 60-мин + ленивое обновление + метрики."""
 
     def __init__(self, registry):
         self.registry = registry
@@ -45,6 +48,7 @@ class MarketSync:
         self.last_attempt_at: float = 0.0
         self.last_error: str = ""
         self.last_count: int = 0
+        self._warming = False
         self._stop = threading.Event()
         self._load_state()
         self._thread = threading.Thread(target=self._loop, name="market-sync", daemon=True)
@@ -86,6 +90,7 @@ class MarketSync:
                 return self.age_seconds() < SYNC_INTERVAL
             self.refreshing = True
         self.last_attempt_at = time.time()
+        rows_for_warmup: list = []
         try:
             rows, stale, err = self.registry.snapshot(force=True)
             with self.lock:
@@ -94,15 +99,42 @@ class MarketSync:
                     self.last_error = ""
                     self.last_count = len(rows)
                     self._save_state()
+                    rows_for_warmup = rows
                 elif err:
                     self.last_error = err
             ok = bool(rows) and not stale
             if background and err:
                 log.warning("фоновая синхронизация: %s", err)
+            # прогрев фолбэка изображений после успешной синхронизации
+            if rows_for_warmup:
+                self._warm_images(rows_for_warmup)
             return ok
         finally:
             with self.lock:
                 self.refreshing = False
+
+    def _warm_images(self, rows: list) -> None:
+        """Фоновый прогрев TonAPI-фолбэка для коллекций без фото в Portals:
+        новый инстанс сам закрывает пробелы за ~10 с после холодного старта,
+        не блокируя ответы API. Повторный запуск не наслаивается."""
+        pairs = [(r["slug"], r.get("name") or r["slug"])
+                 for r in rows if not r.get("image")]
+        if not pairs:
+            return
+        if self._warming:
+            return
+        self._warming = True
+
+        def _run():
+            try:
+                self.registry.fill_missing(pairs)
+                log.info("прогрев изображений: %d коллекций", len(pairs))
+            except Exception as e:  # noqa: BLE001
+                log.warning("прогрев изображений: %s", e)
+            finally:
+                self._warming = False
+
+        threading.Thread(target=_run, name="img-warmup", daemon=True).start()
 
     # ---------- публичное ----------
     def ensure_fresh(self) -> None:
