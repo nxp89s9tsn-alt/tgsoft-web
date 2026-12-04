@@ -1,44 +1,34 @@
 # -*- coding: utf-8 -*-
-"""Обработчики бота. Бот — «зеркало»: главная задача — завести пользователя в Mini App."""
+"""Обработчики бота. Бот — точка входа в Mini App GIFTUM."""
 from aiogram import Router
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import CommandStart
 from aiogram.types import KeyboardButton, Message, ReplyKeyboardMarkup, WebAppInfo
 
 from config import settings
-from services.economy import EconomyService
 
 router = Router()
 
 WELCOME = (
-    "🎁 <b>GRAMCASES</b> — кейсы с настоящими гифтами Telegram\n\n"
-    "◉ Стартовый бонус: <b>50</b> GRAM уже на балансе\n"
-    "📦 Открывай кейсы и выбивай гифты\n"
-    "⬆️ Апгрейди их в более дорогие\n"
-    "🔥 Собирай контракты из 3–5 гифтов\n"
-    "🛒 Покупай и продавай на маркете\n\n"
-    "Цены в GRAM. Жми <b>🎮 ИГРАТЬ</b> — игра откроется прямо в Telegram."
+    "<b>GIFTUM</b> — коллекционные подарки Telegram: живой каталог NFT-коллекций "
+    "с данными маркетплейсов.\n\n"
+    "Внутри:\n"
+    "— рыночные показатели и движение цен;\n"
+    "— карточки коллекций с настоящими изображениями и floor-ценами;\n"
+    "— избранное с отслеживанием стоимости;\n"
+    "— обновление цен каждый час на сервере.\n\n"
+    "Нажмите <b>ОТКРЫТЬ GIFTUM</b>, чтобы открыть приложение."
 )
 
 
 @router.message(CommandStart())
-async def cmd_start(message: Message, economy: EconomyService) -> None:
-    user = message.from_user
-    await economy.get_or_create(user.id, user.username)
+async def cmd_start(message: Message) -> None:
     kb = ReplyKeyboardMarkup(
-        keyboard=[[KeyboardButton(text="🎮 ИГРАТЬ", web_app=WebAppInfo(url=settings.miniapp_url))]],
+        keyboard=[[KeyboardButton(
+            text="ОТКРЫТЬ GIFTUM",
+            web_app=WebAppInfo(url=settings.miniapp_url),
+        )]],
         resize_keyboard=True,
         is_persistent=True,
-        input_field_placeholder="Жми ИГРАТЬ 🎮",
+        input_field_placeholder="Открыть GIFTUM",
     )
     await message.answer(WELCOME, reply_markup=kb)
-
-
-@router.message(Command("balance"))
-async def cmd_balance(message: Message, economy: EconomyService) -> None:
-    state = await economy.state(message.from_user.id)
-    inv_value = sum(i["price"] for i in state["inventory"])
-    await message.answer(
-        f"◉ Баланс: <b>{state['balance']:,}</b> GRAM\n"
-        f"📦 Гифтов: <b>{len(state['inventory'])}</b> (на {inv_value:,} GRAM)\n"
-        f"🎁 Кейсов открыто: <b>{state['stats']['cases_opened']}</b>"
-    )
