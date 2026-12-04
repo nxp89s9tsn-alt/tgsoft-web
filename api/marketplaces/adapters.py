@@ -62,7 +62,9 @@ class PortalsAdapter(MarketplaceAdapter):
     def __init__(self, token: str = ""):
         super().__init__()
         self.token = token or ""
-        self.cache_ttl = 90
+        # 60 минут — период синхронизации floor-цен по регламенту.
+        # Раньше тут было 90 секунд: каждое обращение било в Portals.
+        self.cache_ttl = 60 * 60
 
     def _headers(self) -> dict:
         h = {}
@@ -119,7 +121,10 @@ class TonApiAdapter(MarketplaceAdapter):
         self.bucket = TokenBucket(2, burst=3)
 
     def resolve_collection(self, name: str) -> RawCollection | None:
-        """Ищет NFT-коллекцию гифта: совпадение нормализованного имени у 'account'."""
+        """Ищет NFT-коллекцию гифта. Ищем записи '· collection' (именно они
+        являются коллекциями); раньше код требовал подстроку 'account' и
+        пропускал нужные результаты. Сравнение имён терпимо к единственному/
+        множественному числу ('Algorithm Cup' vs 'Algorithm Cups')."""
         self.bucket.acquire()
         from ..core import http_get_json, norm_name
         try:
@@ -127,12 +132,21 @@ class TonApiAdapter(MarketplaceAdapter):
         except (RuntimeError, Exception) as e:  # noqa: BLE001
             self.last_error = f"search: {e}"
             return None
-        want = norm_name(name)
-        for a in d.get("addresses") or []:
+
+        def key(s: str) -> str:
+            k = norm_name(s)
+            return k[:-1] if k.endswith("s") else k
+
+        want = key(name)
+        rows = d.get("addresses") or []
+        # приоритет: сначала '· collection', затем остальные подходящие
+        ranked = sorted(rows, key=lambda a: 0 if "· collection" in (a.get("name") or "") else 1)
+        for a in ranked:
             n = a.get("name") or ""
-            if "account" not in n:
+            if "· collection" not in n and "· account" not in n:
                 continue
-            if norm_name(n.replace("· account", "")) == want:
+            base = n.replace("· collection", "").replace("· account", "")
+            if key(base) == want:
                 self.last_ok = time.time()
                 self.last_error = ""
                 return RawCollection(
