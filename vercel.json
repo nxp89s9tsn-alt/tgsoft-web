@@ -1,9 +1,14 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "builds": [
-    { "src": "api/index.py", "use": "@vercel/python" },
-    { "src": "index.html", "use": "@vercel/static" }
+    { "src": "api/index.py", "use": "@vercel/python", "config": { "includeFiles": "bot/**" } },
+    { "src": "miniapp/**", "use": "@vercel/static" }
   ],
-  "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api/index.py" }
+  "routes": [
+    { "src": "/api/(.*)", "dest": "/api/index.py" },
+    { "src": "/", "dest": "/miniapp/index.html" },
+    { "src": "/app[/]?", "dest": "/miniapp/index.html" },
+    { "src": "/app/(.*)", "dest": "/miniapp/$1" },
+    { "src": "/(.*)", "dest": "/miniapp/$1" }
   ]
 }
