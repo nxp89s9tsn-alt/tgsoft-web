@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
-"""GIFTUM API — сборка приложения (v7: каталог + шоукейс кейсов).
+"""GIFTUM API — сборка приложения (v6: каталог + восстановленные кейсы/апгрейды).
 
 Слои:
   marketplaces/      — адаптеры источников (Portals — primary, TonAPI — фолбэк
                        фото, Getgems — недоступен, помечен disabled)
   services/          — единый каталог (GiftDTO), изображения, initData,
-                       именованные подборки коллекций (живые floor),
+                       кейсы/апгрейд/контракты (живые floor + provably fair),
                        MarketSync: серверная синхронизация floor каждые 60 минут
-  routers/           — HTTP-контракт (gifts, market, profile, cases)
+  routers/           — HTTP-контракт (gifts, market, profile, economy)
   ../miniapp/        — статика фронтенда
 
-v7 (арт-дирекшн): игровая экономика выведена — кейсы стали показательными
-подборками (состав + живые цены + ссылки на коллекции), случайных денежных
-исходов/ставок нет. Прогресс коллекции — детерминированный, считается на
-клиенте из живых floor.
+Игровой слой восстановлен из Git history (be25bdc^): пулы кейсов, веса,
+формулы шансов и provably fair — оригинальные; стоимости предметов и цены
+кейсов считаются из ЖИВОГО floor единственного источника данных. Баланс и
+инвентарь — демо-состояние клиента (очки без денежной стоимости).
 
 Локальный запуск:  uvicorn api.index:app --port 8123
 """
@@ -41,7 +41,7 @@ from .services.gifts import GiftsService  # noqa: E402
 from .services.images import ImageService  # noqa: E402
 from .services.market_sync import MarketSync  # noqa: E402
 
-app = FastAPI(title="GIFTUM API", version="7.0.0")
+app = FastAPI(title="GIFTUM API", version="6.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 
@@ -63,5 +63,5 @@ if _miniapp.exists():
 
 @app.get("/api/health")
 def health():
-    return {"ok": True, "service": "giftum", "version": "7.0.0",
+    return {"ok": True, "service": "giftum", "version": "6.0.0",
             "sync": market_sync.status()}
