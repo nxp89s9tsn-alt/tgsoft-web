@@ -1,5 +1,5 @@
-/* GIFTUM — «Профиль»: Telegram-профиль, настройки интерфейса, локальная
-   активность, статус источников данных. */
+/* GIFTUM — «Профиль»: Telegram-профиль, настройки интерфейса, переходы,
+   локальная активность, статус источников данных. */
 (function (G) {
   'use strict';
   var ui = G.ui, esc = G.ui.esc;
@@ -11,7 +11,6 @@
 
     /* --- карточка пользователя --- */
     var tgUser = G.tg.data().user;
-    var card = ui.el('div', 'profile-card');
     var wrap = ui.el('div');
     root.appendChild(wrap);
 
@@ -53,26 +52,13 @@
       return c;
     }
 
-    /* --- баланс и разделы (сохранённые страницы + игровой слой) --- */
-    var eco = G.store.eco();
-    var ecoSec = ui.el('div', 'section');
-    ecoSec.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Кошелёк демо-очков</div>'));
-    var mWrap = ui.el('div', 'metrics');
-    mWrap.appendChild(ui.el('div', 'metric',
-      '<div class="k">Баланс</div><div class="v">' + ui.fmtNum(eco.balance) + '</div>' +
-      '<div class="s">демо-очков · без денежной стоимости</div>'));
-    mWrap.appendChild(ui.el('div', 'metric',
-      '<div class="k">Инвентарь</div><div class="v">' + eco.inventory.length + '</div>' +
-      '<div class="s">предметов из кейсов/апгрейдов</div>'));
-    ecoSec.appendChild(mWrap);
-    root.appendChild(ecoSec);
-
+    /* --- разделы --- */
     var navSec = ui.el('div', 'section');
     navSec.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Разделы</div>'));
     [
-      ['home', 'home', 'Рынок', 'живой каталог 125 коллекций Portals'],
-      ['gifts', 'gift', 'Мои подарки', 'инвентарь с оценкой по floor'],
-      ['favorites', 'star', 'Избранное', 'коллекции под наблюдением цены']
+      ['', 'home', 'Рынок', 'живой каталог коллекций Portals'],
+      ['cases', 'box', 'Кейсы', 'именованные подборки с живым составом'],
+      ['collection', 'flag', 'Коллекция', 'моё, цели и точная разница в GRAM']
     ].forEach(function (p) {
       var row = ui.el('button', 'setting-row',
         G.icons(p[1]) + '<span>' + p[2] + '<span class="sub">' + p[3] + '</span></span>' +
@@ -113,17 +99,24 @@
     var acts = G.store.activity();
     if (!acts.length) {
       actSec.appendChild(ui.el('div', 'page-sub',
-        'Здесь появятся ваши действия: просмотры коллекций, добавления в избранное. ' +
-        'История хранится только на этом устройстве.'));
+        'Здесь появятся ваши действия: просмотры коллекций, добавления в избранное, ' +
+        'отметки владения и цели. История хранится только на этом устройстве.'));
     } else {
       var tl = ui.el('div', 'timeline');
       acts.slice(0, 10).forEach(function (a) {
-        var icon = a.type === 'add_fav' ? 'star' : a.type === 'remove_fav' ? 'trash' : 'search';
-        var label = a.type === 'add_fav' ? 'Добавлено в избранное'
-          : a.type === 'remove_fav' ? 'Удалено из избранного' : 'Просмотр коллекции';
+        var map = { add_fav: ['star', 'Добавлено в избранное'],
+                    remove_fav: ['trash', 'Удалено из избранного'],
+                    add_owned: ['check', 'Отмечено «есть у меня»'],
+                    remove_owned: ['trash', 'Отметка владения снята'],
+                    add_goal: ['target', 'Задана цель'],
+                    remove_goal: ['trash', 'Цель снята'],
+                    goal_done: ['flag', 'Цель отмечена приобретённой'],
+                    view: ['search', 'Просмотр коллекции'],
+                    currency: ['layers', 'Смена единицы цен'] };
+        var m = map[a.type] || ['history', 'Действие'];
         tl.appendChild(ui.el('div', 'tl-row',
-          '<div class="tl-ic">' + G.icons(icon) + '</div>' +
-          '<div class="tl-body"><div class="tl-act">' + esc(label) +
+          '<div class="tl-ic">' + G.icons(m[0]) + '</div>' +
+          '<div class="tl-body"><div class="tl-act">' + esc(m[1]) +
           (a.name ? ' · ' + esc(a.name) : '') + '</div>' +
           '<div class="tl-time">' + esc(ui.timeAgo(a.t)) + '</div></div>'));
       });
@@ -165,7 +158,8 @@
     });
 
     root.appendChild(ui.el('div', 'foot-note',
-      'GIFTUM v5 · данные Portals · обновление floor каждые 60 минут'));
+      'GIFTUM v7 · данные Portals · обновление floor каждые 60 минут · ' +
+      'информационная платформа, без игровых механик'));
   }
 
   function kindLabel(k) {

@@ -1,40 +1,40 @@
-/* GIFTUM — «Главная»: дашборд рынка + браузер коллекций.
+/* GIFTUM — «Рынок»: пульс рынка, движение цен 24ч, каталог коллекций.
+   Композиция страницы: вертикальный поток данных — синхронизация →
+   метрики → моверы → обложка + плотная сетка каталога.
    Только реальные данные /api/market/summary и /api/gifts. */
 (function (G) {
   'use strict';
   var ui = G.ui, esc = G.ui.esc;
   var TAG = 'home';
 
-  var state = { search: '', sort: 'floor_desc', page: 1, total: 1, pages: 1,
-                loading: false, done: false, io: null, debounce: null };
+  var state = { search: '', sort: 'floor_desc', page: 1,
+                loading: false, done: false, io: null, debounce: null, featured: false };
 
   function render(root) {
     root.innerHTML = '';
     state.page = 1; state.done = false; state.search = ''; state.sort = 'floor_desc';
+    state.featured = false;
     G.api.cancel(TAG);
 
-    var sub = ui.el('div', 'page-sub', 'Рынок коллекционных подарков Telegram: ' +
-      'живые данные Portals, синхронизация каждые 60 минут.');
-    root.appendChild(sub);
+    root.appendChild(ui.el('div', 'page-head',
+      '<h1>Рынок</h1><p>Коллекционные подарки Telegram — живые данные Portals, ' +
+      'floor синхронизируется каждые 60 минут.</p>'));
 
     var syncWrap = ui.el('div');
     syncWrap.appendChild(ui.el('div', 'skeleton sk-row'));
     root.appendChild(syncWrap);
 
-    var metrics = ui.el('div', 'section');
-    metrics.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Рынок сейчас</div>'));
-    var mWrap = ui.el('div', 'metrics');
-    for (var i = 0; i < 4; i++) mWrap.appendChild(ui.el('div', 'skeleton sk-metric'));
-    metrics.appendChild(mWrap);
+    var metrics = ui.el('div', 'metrics');
+    for (var i = 0; i < 4; i++) metrics.appendChild(ui.el('div', 'skeleton sk-metric'));
     root.appendChild(metrics);
 
     var movers = ui.el('div', 'section');
     root.appendChild(movers);
 
-    /* --- браузер коллекций --- */
+    /* --- каталог --- */
     var cat = ui.el('div', 'section');
     cat.appendChild(ui.el('div', 'sec-head',
-      '<div class="sec-title">Коллекции</div><span class="sec-count" id="cat-count"></span>'));
+      '<div class="sec-title">Каталог</div><span class="sec-count" id="cat-count"></span>'));
     var tools = ui.el('div', 'cat-tools');
     var search = ui.el('div', 'search',
       G.icons('search', 's-ic') + '<input type="search" placeholder="Поиск коллекции…" ' +
@@ -45,7 +45,7 @@
       state.debounce = setTimeout(function () {
         if (state.search === input.value.trim()) return;
         state.search = input.value.trim();
-        state.page = 1; state.done = false;
+        state.page = 1; state.done = false; state.featured = false;
         grid.innerHTML = '';
         loadGrid();
       }, 250);
@@ -60,7 +60,7 @@
           G.tg.haptic('selection');
           seg.querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); });
           b.classList.add('on');
-          state.sort = p[0]; state.page = 1; state.done = false;
+          state.sort = p[0]; state.page = 1; state.done = false; state.featured = false;
           grid.innerHTML = '';
           loadGrid();
         });
@@ -95,8 +95,14 @@
             ui.toast('Показан последний сохранённый снапшот: источник обновляется', true);
           }
           document.getElementById('cat-count').textContent = d.total + ' коллекций';
+          var startIdx = (state.page - 1) * 12;
           d.items.forEach(function (g, i) {
-            grid.appendChild(G.components.giftCard(g, (state.page - 1) * 12 + i, null));
+            /* обложка: первый лот топ-сортировки без поиска — крупная подача */
+            if (state.page === 1 && i === 0 && !state.search && state.sort === 'floor_desc') {
+              grid.appendChild(G.components.featureCard(g));
+              return;
+            }
+            grid.appendChild(G.components.giftCard(g, startIdx + i));
           });
           state.pages = d.pages;
           if (state.page >= d.pages) {
@@ -120,23 +126,24 @@
         });
     }
 
-    /* --- верхние блоки --- */
+    /* --- пульс рынка --- */
     G.api.marketSummary(TAG).then(function (s) {
       syncWrap.innerHTML = '';
       syncWrap.appendChild(ui.syncBar(s));
-      mWrap.innerHTML = '';
+      metrics.innerHTML = '';
       [
-        ['Капитализация', ui.fmtNum(s.market_cap), 'GRAM · сумма по ' + s.collections + ' коллекциям'],
-        ['Объём 24ч', ui.fmtNum(s.day_volume), 'GRAM · оборот за сутки'],
-        ['В листингах', ui.fmtNum(s.listed, 0), 'лотов выставлено на продажу'],
-        ['Продажи 24ч', ui.fmtNum(s.sales_24h, 0), 'сделок за сутки']
+        ['Капитализация', ui.fmtNum(s.market_cap)],
+        ['Объём 24ч', ui.fmtNum(s.day_volume)],
+        ['В листингах', ui.fmtNum(s.listed, 0)],
+        ['Продажи 24ч', ui.fmtNum(s.sales_24h, 0)]
       ].forEach(function (m) {
-        mWrap.appendChild(ui.el('div', 'metric',
-          '<div class="k">' + m[0] + '</div><div class="v">' + m[1] + '</div><div class="s">' + esc(m[2]) + '</div>'));
+        metrics.appendChild(ui.el('div', 'metric',
+          '<div class="k">' + m[0] + '</div><div class="v mono">' + m[1] + '</div>' +
+          '<div class="s">' + G.brand() + '</div>'));
       });
       movers.innerHTML = '';
       movers.appendChild(ui.el('div', 'sec-head',
-        '<div class="sec-title">Движение цен 24ч</div>'));
+        '<div class="sec-title">Движение цен · 24ч</div>'));
       if (!(s.movers_up || []).length && !(s.movers_down || []).length) {
         movers.appendChild(ui.emptyState('trendUp', 'Нет данных о движении',
           'Источник не вернул 24-часовые дельты. Блок появится после синхронизации.'));
@@ -151,7 +158,7 @@
       syncWrap.innerHTML = '';
       syncWrap.appendChild(ui.emptyState('warn', 'Сводка рынка недоступна',
         (e && e.message) || 'Источник не отвечает — будет использован последний снапшот.'));
-      mWrap.innerHTML = ''; movers.innerHTML = '';
+      metrics.innerHTML = ''; movers.innerHTML = '';
     });
 
     function moverCol(title, icon, cls, list) {
@@ -163,11 +170,11 @@
         row.appendChild(thumb(m));
         row.appendChild(ui.el('div', null,
           '<div class="mv-name">' + esc(m.name) + '</div>' +
-          '<div class="mv-floor">' + ui.fmtPrice(m.floor_ton) + ' GRAM</div>'));
+          '<div class="mv-floor mono">' + ui.fmtPrice(m.floor_ton) + '</div>'));
         row.appendChild(ui.el('span', 'mv-chg ' + (d.cls === 'up' ? 'up' : 'dn'), d.text));
         row.addEventListener('click', function () {
           G.tg.haptic('impact');
-          G.components.giftSheet(m.slug, {});
+          G.app.go('gift/' + m.slug);
         });
         col.appendChild(row);
       });
