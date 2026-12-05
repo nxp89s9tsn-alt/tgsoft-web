@@ -1,5 +1,5 @@
 /* GIFTUM — UI-компоненты: шиты, дропдаун, тосты, скелетоны, empty-states,
-   форматтеры цен/дельт/времени. */
+   форматтеры цен/дельт/времени, редкости, текстовая бренд-маркировка единиц. */
 (function (G) {
   'use strict';
 
@@ -49,6 +49,29 @@
     if (isNaN(d)) return '';
     return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }) + ' ' +
       d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  /* ---------- редкости (данные из восстановленных пулов) ---------- */
+  var RAR = {
+    common:    { label: 'Обычный',    cls: 'r-common' },
+    rare:      { label: 'Редкий',     cls: 'r-rare' },
+    epic:      { label: 'Эпический',  cls: 'r-epic' },
+    legendary: { label: 'Легендарный', cls: 'r-legendary' },
+    mythic:    { label: 'Мифический', cls: 'r-mythic' }
+  };
+  function rarityChip(r) {
+    var m = RAR[r] || RAR.common;
+    return '<span class="rar ' + m.cls + '">' + esc(m.label) + '</span>';
+  }
+
+  /* ---------- единица цен (текстовая бренд-маркировка) ---------- */
+  function unitMark(kind) {
+    var cur = (G.store && G.store.settings().currency) || 'gram';
+    return G.brand(kind || cur);
+  }
+  /* «12,5» + марка единицы — единая подача цены во всех разделах */
+  function priceHTML(v, digits) {
+    return '<b class="mono">' + fmtPrice(v) + '</b>' + unitMark();
   }
 
   /* ---------- тост ---------- */
@@ -172,6 +195,8 @@
     el: el, esc: esc,
     fmtNum: fmtNum, fmtPrice: fmtPrice, fmtDelta: fmtDelta,
     timeAgo: timeAgo, timeShort: timeShort,
+    rarityChip: rarityChip, RAR: RAR,
+    unitMark: unitMark, priceHTML: priceHTML,
     toast: toast, sheet: sheet, currencyMenu: currencyMenu,
     skeletonGrid: skeletonGrid, skeletonRows: skeletonRows,
     emptyState: emptyState, syncBar: syncBar

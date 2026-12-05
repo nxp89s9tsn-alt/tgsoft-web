@@ -1,11 +1,14 @@
 /* GIFTUM — слой Telegram Mini App: viewport, safe-area, BackButton, haptics,
    тема, initData для серверной проверки. Всё опционально: вне Telegram
-   приложение продолжает работать (публичные разделы). */
+   приложение продолжает работать (публичные разделы).
+   BackButton использует счётчик активных обработчиков: страница и шит могут
+   показывать его одновременно, закрытие шита не гасит кнопку страницы. */
 (function (G) {
   'use strict';
 
   var tg = (window.Telegram && window.Telegram.WebApp) || null;
   var state = { inTG: false, initData: '', user: null };
+  var backCount = 0;
 
   function setVH() {
     var h = tg && tg.viewportStableHeight ? tg.viewportStableHeight : window.innerHeight;
@@ -30,14 +33,20 @@
       return state;
     },
     data: function () { return state; },
-    /* BackButton: показывается, когда открыт шит; закрытие — кнопкой/свайпом */
+    /* BackButton: fn вызывается при нажатии; возврат — отписка.
+       Счётчик: пока есть хоть один активный «показ», кнопка висит. */
     backShow: function (fn) {
       if (tg && tg.BackButton) {
         try {
           tg.BackButton.show();
-          var h = function () { fn(); tg.BackButton.offClick(h); };
+          backCount++;
+          var h = function () { try { fn(); } catch (e) {} };
           tg.BackButton.onClick(h);
-          return function () { tg.BackButton.offClick(h); tg.BackButton.hide(); };
+          return function () {
+            backCount = Math.max(0, backCount - 1);
+            tg.BackButton.offClick(h);
+            if (!backCount) tg.BackButton.hide();
+          };
         } catch (e) { /* пусто */ }
       }
       return function () {};

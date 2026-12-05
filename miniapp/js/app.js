@@ -1,22 +1,34 @@
-/* GIFTUM — каркас приложения: шапка с переключателем валют, навигация из
-   5 разделов (восстановленный игровой слой: Кейсы/Апгрейд/Контракты/Задания/
-   Профиль), роутер с отменой запросов при переключении вкладок. Разделы
-   «Рынок», «Подарки», «Избранное» сохранены и доступны из профиля и логотипа. */
+/* GIFTUM — каркас приложения: шапка с переключателем единицы цен, hash-роутер
+   с поддержкой Telegram BackButton, нижняя навигация из 5 разделов:
+   Кейсы · Рынок · Коллекция · Избранное · Профиль.
+   Подстраницы (кейс, подарок) — собственные маршруты #/case/{id}, #/gift/{slug}. */
 (function (G) {
   'use strict';
   var ui = G.ui, esc = G.ui.esc;
 
   var TABS = [
-    { id: 'cases', label: 'Кейсы', icon: 'box' },
-    { id: 'upgrade', label: 'Апгрейд', icon: 'target' },
-    { id: 'contracts', label: 'Контракты', icon: 'layers' },
-    { id: 'tasks', label: 'Задания', icon: 'check' },
-    { id: 'profile', label: 'Профиль', icon: 'user' }
+    { id: 'cases',      route: 'cases',      label: 'Кейсы',     icon: 'box' },
+    { id: 'home',       route: '',           label: 'Рынок',     icon: 'home' },
+    { id: 'collection', route: 'collection', label: 'Коллекция', icon: 'flag' },
+    { id: 'favorites',  route: 'favorites',  label: 'Избранное', icon: 'star' },
+    { id: 'profile',    route: 'profile',    label: 'Профиль',   icon: 'user' }
   ];
+
+  /* маршрут -> { страница, подсветка таба, подстраница (BackButton) } */
+  var ROUTES = {
+    '':          { page: 'home',       tab: 'home' },
+    'cases':     { page: 'cases',      tab: 'cases' },
+    'case':      { page: 'casedetail', tab: 'cases', arg: true, sub: true },
+    'gift':      { page: 'giftdetail', tab: 'home',  arg: true, sub: true },
+    'collection':{ page: 'collection', tab: 'collection' },
+    'favorites': { page: 'favorites',  tab: 'favorites' },
+    'profile':   { page: 'profile',    tab: 'profile' }
+  };
 
   var currencyUnits = [];
   var current = 'gram';
-  var activeTab = null;
+  var active = null;       // {name, arg, key}
+  var backOff = null;
 
   function boot() {
     G.tg.init();
@@ -28,7 +40,7 @@
     var brand = ui.el('button', 'brand',
       '<span class="mark">' + G.icons('sparkle') + '</span>GIFT<em>UM</em>');
     brand.setAttribute('aria-label', 'Рынок GIFTUM');
-    brand.addEventListener('click', function () { G.tg.haptic('selection'); go('home'); });
+    brand.addEventListener('click', function () { G.tg.haptic('selection'); go(''); });
     header.appendChild(brand);
     var cur = ui.el('div', 'cur');
     var curBtn = ui.el('button', 'cur-btn',
@@ -43,21 +55,16 @@
     TABS.forEach(function (t) {
       var b = ui.el('button', 'tab', G.icons(t.icon) + '<span>' + t.label + '</span>');
       b.dataset.tab = t.id;
-      b.addEventListener('click', function () { G.tg.haptic('selection'); go(t.id); });
+      b.addEventListener('click', function () { G.tg.haptic('selection'); go(t.route); });
       tabbar.appendChild(b);
     });
     document.body.appendChild(tabbar);
 
-    var main = ui.el('main');
-    main.id = 'page-root';
-    document.body.insertBefore(main, tabbar);
-
     curBtn.addEventListener('click', function () { showCurrencyMenu(cur); });
 
-    G.store.onChange(function () { /* хук для будущих синхронизаций UI */ });
-
     loadCurrency(function () {
-      go('cases');   // игровой слой — главный раздел продукта
+      window.addEventListener('hashchange', render);
+      render();
     });
   }
 
@@ -65,7 +72,6 @@
     G.api.currency().then(function (d) {
       currencyUnits = (d.units || []).filter(function (u) { return u.available; });
       var def = d.default || 'gram';
-      // если сохранённая единица недоступна — откат на доступную по умолчанию
       if (!currencyUnits.some(function (u) { return u.id === current; })) current = def;
       setCurSym();
       if (cb) cb();
@@ -91,24 +97,57 @@
       G.store.log('currency', '', '', u.symbol);
       setCurSym();
       ui.toast('Единица цен: ' + u.symbol);
-      if (activeTab) go(activeTab, true);
+      go(parseHash().name + (parseHash().arg ? '/' + parseHash().arg : ''), true);
     });
   }
 
-  function go(tabId, silent) {
-    if (activeTab === tabId && !silent) return;
-    var page = G.pages[tabId];
-    if (!page) return;
-    if (activeTab && G.pages[activeTab] && G.pages[activeTab].destroy) G.pages[activeTab].destroy();
-    activeTab = tabId;
+  function parseHash() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    var parts = h.split('/');
+    return { name: parts[0] || '', arg: parts[1] ? decodeURIComponent(parts[1]) : '' };
+  }
+
+  function go(path, force) {
+    var target = '#/' + (path || '');
+    if (location.hash === target) {
+      if (force) render();
+      return;
+    }
+    location.hash = target;
+  }
+
+  function setBack(isSub) {
+    if (backOff) { backOff(); backOff = null; }
+    if (isSub) backOff = G.tg.backShow(function () { history.back(); });
+  }
+
+  function render() {
+    var r = parseHash();
+    var route = ROUTES[r.name] || ROUTES[''];
+    var key = r.name + '|' + (route.arg ? r.arg : '');
+    if (active && active.key === key && active.name === r.name) {
+      if (active.tab === route.tab) return;  // тот же маршрут — не перерисовываем
+    }
+
+    if (active && G.pages[active.pageKey] && G.pages[active.pageKey].destroy) {
+      try { G.pages[active.pageKey].destroy(); } catch (e) {}
+    }
+    active = { name: r.name, arg: r.arg, key: key, tab: route.tab, pageKey: route.page };
+
     document.querySelectorAll('.tabbar .tab').forEach(function (b) {
-      b.classList.toggle('on', b.dataset.tab === tabId);
+      b.classList.toggle('on', b.dataset.tab === route.tab);
     });
+    setBack(route.sub);
+
     var root = document.getElementById('page-root');
     root.innerHTML = '';
-    var pg = ui.el('div', 'page');
+    var pg = ui.el('div', 'page enter');
     root.appendChild(pg);
-    try { page.render(pg); } catch (e) {
+    var page = G.pages[route.page];
+    try {
+      if (route.arg) page.render(pg, r.arg); else page.render(pg);
+    } catch (e) {
+      pg.innerHTML = '';
       pg.appendChild(ui.emptyState('warn', 'Ошибка раздела', String(e && e.message || e)));
     }
     window.scrollTo(0, 0);
@@ -116,5 +155,9 @@
 
   document.addEventListener('DOMContentLoaded', boot);
 
-  G.app = { go: go, showCurrencyMenu: showCurrencyMenu };
+  G.app = {
+    go: go,
+    showCurrencyMenu: showCurrencyMenu,
+    currency: function () { return current; }
+  };
 })(window.GIFTUM = window.GIFTUM || {});
