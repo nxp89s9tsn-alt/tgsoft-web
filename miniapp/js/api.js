@@ -82,12 +82,30 @@
     giftsBySlugs: function (slugs, tag) {
       return get('/api/gifts?slugs=' + encodeURIComponent(slugs.join(',')), tag || 'favorites');
     },
-    gift: function (slug, tag) { return get('/api/gifts/' + encodeURIComponent(slug), tag || 'gift'); },
+    gift: function (slug, tag) { return get('/api/gifts/' + encodeURIComponent(slug), tag || 'sheet'); },
     marketSummary: function (tag) { return get('/api/market/summary', tag || 'home'); },
     marketStatus: function (tag) { return get('/api/market/status', tag || 'profile'); },
     currency: function () { return get('/api/currency', 'app'); },
     me: function (tag) { return get('/api/me', tag || 'profile'); },
     sources: function (tag) { return get('/api/sources', tag || 'home'); },
-    cases: function (tag) { return get('/api/cases', tag || 'cases'); }
+
+    /* ---------- восстановленная игровая экономика (stateless, provably fair) ---------- */
+    post: function (url, body, tag) {
+      return raw(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }, tag || 'eco');
+    },
+    cases: function (tag) { return get('/api/cases', tag || 'cases'); },
+    caseOpen: function (caseId, clientSeed, tag) {
+      return G.api.post('/api/case/open', { case_id: caseId, client_seed: clientSeed || '' }, tag);
+    },
+    upgradeRoll: function (payload, tag) {
+      return G.api.post('/api/upgrade/roll', payload, tag || 'upgrade');
+    },
+    contractRoll: function (payload, tag) {
+      return G.api.post('/api/contract/roll', payload, tag || 'contracts');
+    }
   };
 })(window.GIFTUM = window.GIFTUM || {});
