@@ -21,7 +21,9 @@
     }
     var headers = { 'Accept': 'application/json' };
     if (G.tg && G.tg.data().initData) headers['X-Telegram-Init-Data'] = G.tg.data().initData;
-    return fetch(url, { headers: headers, signal: ac.signal })
+    if (opts && opts.headers) Object.assign(headers, opts.headers);
+    var fetchOpts = Object.assign({ headers: headers, signal: ac.signal }, opts || {});
+    return fetch(url, fetchOpts)
       .then(function (r) {
         if (tag && controllers[tag]) controllers[tag].delete(ac);
         return r.text().then(function (t) {
@@ -85,6 +87,25 @@
     marketStatus: function (tag) { return get('/api/market/status', tag || 'profile'); },
     currency: function () { return get('/api/currency', 'app'); },
     me: function (tag) { return get('/api/me', tag || 'profile'); },
-    sources: function (tag) { return get('/api/sources', tag || 'home'); }
+    sources: function (tag) { return get('/api/sources', tag || 'home'); },
+
+    /* ---------- восстановленная игровая экономика (stateless, provably fair) ---------- */
+    post: function (url, body, tag) {
+      return raw(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {})
+      }, tag || 'eco');
+    },
+    cases: function (tag) { return get('/api/cases', tag || 'cases'); },
+    caseOpen: function (caseId, clientSeed, tag) {
+      return G.api.post('/api/case/open', { case_id: caseId, client_seed: clientSeed || '' }, tag);
+    },
+    upgradeRoll: function (payload, tag) {
+      return G.api.post('/api/upgrade/roll', payload, tag || 'upgrade');
+    },
+    contractRoll: function (payload, tag) {
+      return G.api.post('/api/contract/roll', payload, tag || 'contracts');
+    }
   };
 })(window.GIFTUM = window.GIFTUM || {});
