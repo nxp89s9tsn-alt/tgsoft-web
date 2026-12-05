@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from abc import ABC, abstractmethod
 from datetime import datetime, timezone
@@ -124,37 +125,52 @@ class TonApiAdapter(MarketplaceAdapter):
         """Ищет NFT-коллекцию гифта. Ищем записи '· collection' (именно они
         являются коллекциями); раньше код требовал подстроку 'account' и
         пропускал нужные результаты. Сравнение имён терпимо к единственному/
-        множественному числу ('Algorithm Cup' vs 'Algorithm Cups')."""
-        self.bucket.acquire()
+        множественному числу ('Algorithm Cup' vs 'Algorithm Cups').
+        Фикс аудита: имена с особыми символами могли давать 400 от TonAPI —
+        делаем до трёх попыток с progressively упрощённым именем."""
         from ..core import http_get_json, norm_name
-        try:
-            d = http_get_json(f"{self.BASE}/accounts/search?name={urllib_quote(name)}", timeout=15)
-        except (RuntimeError, Exception) as e:  # noqa: BLE001
-            self.last_error = f"search: {e}"
-            return None
 
-        def key(s: str) -> str:
-            k = norm_name(s)
-            return k[:-1] if k.endswith("s") else k
+        attempts, seen = [], set()
+        clean = re.sub(r"[^\w\s]", " ", name)
+        clean = re.sub(r"\s+", " ", clean).strip()
+        for cand in (name, clean, clean.rsplit(" ", 1)[0] if " " in clean else clean,
+                     clean.split(" ", 1)[0] if clean else name):
+            c = (cand or "").strip()
+            if c and c not in seen:
+                seen.add(c)
+                attempts.append(c)
 
-        want = key(name)
-        rows = d.get("addresses") or []
-        # приоритет: сначала '· collection', затем остальные подходящие
-        ranked = sorted(rows, key=lambda a: 0 if "· collection" in (a.get("name") or "") else 1)
-        for a in ranked:
-            n = a.get("name") or ""
-            if "· collection" not in n and "· account" not in n:
-                continue
-            base = n.replace("· collection", "").replace("· account", "")
-            if key(base) == want:
-                self.last_ok = time.time()
-                self.last_error = ""
-                return RawCollection(
-                    slug="", name=name,
-                    address=a.get("address"),
-                    image=a.get("preview"),
-                    image_source="tonapi" if a.get("preview") else None,
-                )
+        for attempt in attempts:
+            self.bucket.acquire()
+            try:
+                d = http_get_json(f"{self.BASE}/accounts/search?name={urllib_quote(attempt)}",
+                                  timeout=15)
+            except (RuntimeError, Exception) as e:  # noqa: BLE001
+                self.last_error = f"search: {e}"
+                continue  # 400/сеть — пробуем упрощённое имя
+
+            def key(s: str) -> str:
+                k = norm_name(s)
+                return k[:-1] if k.endswith("s") else k
+
+            want = key(name)
+            rows = d.get("addresses") or []
+            # приоритет: сначала '· collection', затем остальные подходящие
+            ranked = sorted(rows, key=lambda a: 0 if "· collection" in (a.get("name") or "") else 1)
+            for a in ranked:
+                n = a.get("name") or ""
+                if "· collection" not in n and "· account" not in n:
+                    continue
+                base = n.replace("· collection", "").replace("· account", "")
+                if key(base) == want:
+                    self.last_ok = time.time()
+                    self.last_error = ""
+                    return RawCollection(
+                        slug="", name=name,
+                        address=a.get("address"),
+                        image=a.get("preview"),
+                        image_source="tonapi" if a.get("preview") else None,
+                    )
         self.last_error = "коллекция не найдена в поиске"
         return None
 
