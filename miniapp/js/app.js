@@ -1,13 +1,16 @@
 /* GIFTUM — каркас приложения: шапка с переключателем валют, навигация из
-   4 разделов, роутер с отменой запросов при переключении вкладок. */
+   5 разделов (восстановленный игровой слой: Кейсы/Апгрейд/Контракты/Задания/
+   Профиль), роутер с отменой запросов при переключении вкладок. Разделы
+   «Рынок», «Подарки», «Избранное» сохранены и доступны из профиля и логотипа. */
 (function (G) {
   'use strict';
   var ui = G.ui, esc = G.ui.esc;
 
   var TABS = [
-    { id: 'home', label: 'Главная', icon: 'home' },
-    { id: 'gifts', label: 'Подарки', icon: 'gift' },
-    { id: 'favorites', label: 'Избранное', icon: 'star' },
+    { id: 'cases', label: 'Кейсы', icon: 'box' },
+    { id: 'upgrade', label: 'Апгрейд', icon: 'target' },
+    { id: 'contracts', label: 'Контракты', icon: 'layers' },
+    { id: 'tasks', label: 'Задания', icon: 'check' },
     { id: 'profile', label: 'Профиль', icon: 'user' }
   ];
 
@@ -21,8 +24,12 @@
     current = s.currency || 'gram';
     if (!s.animations) document.body.classList.add('no-anim');
 
-    var header = ui.el('header', 'app-header',
-      '<div class="brand"><span class="mark">' + G.icons('sparkle') + '</span>GIFT<em>UM</em></div>');
+    var header = ui.el('header', 'app-header');
+    var brand = ui.el('button', 'brand',
+      '<span class="mark">' + G.icons('sparkle') + '</span>GIFT<em>UM</em>');
+    brand.setAttribute('aria-label', 'Рынок GIFTUM');
+    brand.addEventListener('click', function () { G.tg.haptic('selection'); go('home'); });
+    header.appendChild(brand);
     var cur = ui.el('div', 'cur');
     var curBtn = ui.el('button', 'cur-btn',
       '<span id="cur-sym">' + esc(current.toUpperCase()) + '</span>' +
@@ -50,7 +57,7 @@
     G.store.onChange(function () { /* хук для будущих синхронизаций UI */ });
 
     loadCurrency(function () {
-      go('home');
+      go('cases');   // игровой слой — главный раздел продукта
     });
   }
 

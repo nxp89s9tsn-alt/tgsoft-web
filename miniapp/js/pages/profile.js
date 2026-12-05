@@ -53,6 +53,36 @@
       return c;
     }
 
+    /* --- баланс и разделы (сохранённые страницы + игровой слой) --- */
+    var eco = G.store.eco();
+    var ecoSec = ui.el('div', 'section');
+    ecoSec.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Кошелёк демо-очков</div>'));
+    var mWrap = ui.el('div', 'metrics');
+    mWrap.appendChild(ui.el('div', 'metric',
+      '<div class="k">Баланс</div><div class="v">' + ui.fmtNum(eco.balance) + '</div>' +
+      '<div class="s">демо-очков · без денежной стоимости</div>'));
+    mWrap.appendChild(ui.el('div', 'metric',
+      '<div class="k">Инвентарь</div><div class="v">' + eco.inventory.length + '</div>' +
+      '<div class="s">предметов из кейсов/апгрейдов</div>'));
+    ecoSec.appendChild(mWrap);
+    root.appendChild(ecoSec);
+
+    var navSec = ui.el('div', 'section');
+    navSec.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Разделы</div>'));
+    [
+      ['home', 'home', 'Рынок', 'живой каталог 125 коллекций Portals'],
+      ['gifts', 'gift', 'Мои подарки', 'инвентарь с оценкой по floor'],
+      ['favorites', 'star', 'Избранное', 'коллекции под наблюдением цены']
+    ].forEach(function (p) {
+      var row = ui.el('button', 'setting-row',
+        G.icons(p[1]) + '<span>' + p[2] + '<span class="sub">' + p[3] + '</span></span>' +
+        '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+        '<path d="m9 6 6 6-6 6"/></svg>');
+      row.addEventListener('click', function () { G.tg.haptic('selection'); G.app.go(p[0]); });
+      navSec.appendChild(row);
+    });
+    root.appendChild(navSec);
+
     /* --- настройки --- */
     var setSec = ui.el('div', 'section');
     setSec.appendChild(ui.el('div', 'sec-head', '<div class="sec-title">Настройки</div>'));
