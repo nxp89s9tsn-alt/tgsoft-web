@@ -182,3 +182,4 @@
   G.pages = G.pages || {};
   G.pages.gifts = { render: render, destroy: destroy };
 })(window.GIFTUM = window.GIFTUM || {});
+
