@@ -325,3 +325,236 @@ main{max-width:480px;margin:0 auto;padding:0 16px;position:relative;z-index:1}
   .metrics{gap:7px}
   .metric .v{font-size:14px}
 }
+
+/* ============================================================
+   GIFTUM — игровой слой (восстановленные кейсы/апгрейд/контракты)
+   Тот же «Obsidian»: hairline-границы, моно-цифры, деликатные свечения.
+   ============================================================ */
+
+/* ---------- баланс ---------- */
+.game-bar{display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:11px 14px;
+  background:linear-gradient(135deg,var(--surface),var(--surface-2));
+  border:1px solid var(--line-2);border-radius:var(--r-md);box-shadow:var(--shadow-card)}
+.gb-bal{display:flex;align-items:center;gap:7px;font-size:14px}
+.gb-bal svg{width:15px;height:15px;color:var(--gold);
+  filter:drop-shadow(0 0 6px rgba(240,195,78,.5))}
+.gb-bal b{font-size:16px;font-weight:700;color:var(--silver)}
+.gb-bal span{font-size:9.5px;color:var(--text-3)}
+.gb-demo{margin-left:auto;font-family:var(--mono);font-size:8px;letter-spacing:.1em;
+  color:var(--gold);border:1px solid rgba(240,195,78,.35);border-radius:999px;
+  padding:4px 8px;background:rgba(240,195,78,.07);white-space:nowrap}
+
+/* ---------- редкость ---------- */
+.rar{font-family:var(--mono);font-size:8px;letter-spacing:.07em;text-transform:uppercase;
+  border-radius:6px;padding:2.5px 6px;border:1px solid;vertical-align:2px;white-space:nowrap}
+.rar.r-common{color:#8a939f;border-color:rgba(138,147,159,.4)}
+.rar.r-rare{color:#5ea7ff;border-color:rgba(94,167,255,.4)}
+.rar.r-epic{color:#bd7dff;border-color:rgba(189,125,255,.4)}
+.rar.r-legendary{color:#f0c34e;border-color:rgba(240,195,78,.45)}
+.rar.r-mythic{color:#ff6b7a;border-color:rgba(255,107,122,.45)}
+
+/* ---------- карточки кейсов ---------- */
+.case-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.case-card{position:relative;overflow:hidden;text-align:left;
+  border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow-card);padding:12px 10px 14px;
+  transition:transform .12s ease,border-color .12s ease;animation:cardin .3s ease backwards}
+.case-card:active{transform:scale(.975);border-color:var(--line-2)}
+.case-card::before{content:'';position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(95% 62% at 50% 0%,var(--cg,rgba(110,123,255,.16)),transparent 72%)}
+.case-card.c-green{--cg:rgba(61,220,151,.15)}
+.case-card.c-accent{--cg:rgba(110,123,255,.19)}
+.case-card.c-silver{--cg:rgba(201,209,222,.13)}
+.case-card.c-purple{--cg:rgba(160,107,255,.19)}
+.case-card.c-gold{--cg:rgba(240,195,78,.17)}
+.case-card.c-red{--cg:rgba(255,107,122,.17)}
+.case-collage{display:flex;gap:6px;justify-content:center;align-items:center;
+  padding:10px 0 12px;position:relative}
+.case-collage .gimg{width:50px;height:50px;border-radius:12px;
+  border:1px solid var(--line-2);box-shadow:0 8px 22px -8px rgba(0,0,0,.75);flex:0 0 auto}
+.case-collage .gimg:nth-child(2){width:62px;height:62px;translate:0 -5px;z-index:1;
+  border-color:rgba(255,255,255,.2)}
+.case-name{position:relative;text-align:center;font-weight:700;font-size:13.5px;letter-spacing:-.01em}
+.case-meta{position:relative;text-align:center;font-size:9px;color:var(--text-3);
+  font-family:var(--mono);margin-top:3px}
+.case-price{position:relative;display:flex;align-items:baseline;justify-content:center;gap:4px;
+  margin-top:9px;font-family:var(--mono);font-size:14px;font-weight:700;color:var(--gold)}
+
+/* ---------- шит кейса: состав и шансы ---------- */
+.cs-price{font-family:var(--mono);font-size:12px;color:var(--text-2);margin-left:auto;margin-right:8px}
+.cs-price b{font-size:15px;color:var(--gold)}
+.cs-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin-bottom:10px}
+.cs-stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);
+  padding:9px 11px}
+.cs-stat .k{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3)}
+.cs-stat .v{font-family:var(--mono);font-size:12.5px;font-weight:600;margin-top:3px}
+.cs-list{display:flex;flex-direction:column}
+.cs-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);
+  width:100%;text-align:left}
+.cs-row:last-child{border-bottom:0}
+.cs-row .gimg{width:40px;height:40px;flex:0 0 40px;border-radius:10px}
+.cs-body{flex:1;min-width:0}
+.cs-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs-bar{height:3.5px;border-radius:2px;background:var(--surface-3);margin-top:6px;overflow:hidden}
+.cs-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.cs-right{flex:0 0 auto;text-align:right}
+.cs-pts{font-size:11.5px;font-weight:600}
+.cs-chance{font-family:var(--mono);font-size:9.5px;color:var(--text-3);margin-top:1px}
+
+/* ---------- рулетка открытия ---------- */
+.rou-ovl{position:fixed;inset:0;z-index:120;background:rgba(6,7,10,.94);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:20px;animation:fadein .2s ease}
+.rou-title{font-size:13px;font-weight:600;color:var(--text-2);margin-bottom:18px}
+.rou-window{position:relative;width:min(92vw,430px);height:120px;overflow:hidden;
+  border-radius:16px;border:1px solid var(--line-2);background:var(--surface);
+  box-shadow:inset 0 0 44px rgba(0,0,0,.65),var(--glow)}
+.rou-window::before,.rou-window::after{content:'';position:absolute;top:0;bottom:0;width:56px;
+  z-index:3;pointer-events:none}
+.rou-window::before{left:0;background:linear-gradient(90deg,var(--bg) 8%,transparent)}
+.rou-window::after{right:0;background:linear-gradient(-90deg,var(--bg) 8%,transparent)}
+.rou-marker{position:absolute;left:50%;top:-7px;bottom:-7px;width:2px;translate:-50% 0;
+  background:var(--accent);box-shadow:0 0 12px rgba(110,123,255,.85);z-index:4}
+.rou-strip{position:absolute;left:0;top:10px;bottom:10px;display:flex;gap:8px;
+  will-change:transform}
+.rou-cell{width:88px;flex:0 0 88px;border-radius:12px;background:var(--surface-2);
+  border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:5px;padding:6px}
+.rou-cell .gimg{width:44px;height:44px;border-radius:9px}
+.rou-cell span{font-size:7.5px;font-family:var(--mono);color:var(--text-3);max-width:80px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rou-cell.win{border-color:rgba(240,195,78,.5);
+  box-shadow:0 0 18px rgba(240,195,78,.22) inset}
+
+/* ---------- результат ---------- */
+.res-ovl{position:fixed;inset:0;z-index:130;background:rgba(6,7,10,.95);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+  animation:fadein .22s ease}
+.res-card{width:min(92vw,360px);text-align:center;padding:26px 20px 20px;position:relative;
+  overflow:hidden;border-radius:22px;background:var(--bg-2);border:1px solid var(--line-2);
+  box-shadow:0 30px 90px -20px rgba(0,0,0,.95);animation:resin .4s cubic-bezier(.2,.9,.3,1.15)}
+@keyframes resin{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
+.res-card::before{content:'';position:absolute;inset:-40%;pointer-events:none;
+  background:radial-gradient(circle at 50% 26%,var(--rg,rgba(110,123,255,.2)),transparent 62%)}
+.res-card.r-common{--rg:rgba(138,147,159,.16)}
+.res-card.r-rare{--rg:rgba(94,167,255,.2)}
+.res-card.r-epic{--rg:rgba(189,125,255,.22)}
+.res-card.r-legendary{--rg:rgba(240,195,78,.24)}
+.res-card.r-mythic{--rg:rgba(255,107,122,.24)}
+.res-card .btn,.res-card details{position:relative}
+.res-title{font-size:10px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--text-3);font-family:var(--mono)}
+.res-card .gimg{width:150px;height:150px;margin:0 auto 14px;border-radius:20px;
+  border:1px solid var(--line-2);box-shadow:0 18px 44px -14px rgba(0,0,0,.8)}
+.res-name{font-size:19px;font-weight:700;margin-top:2px}
+.res-floor{font-family:var(--mono);font-size:14px;margin-top:6px;color:var(--gold)}
+.res-lines{margin-top:12px}
+.res-line{font-size:11px;color:var(--text-2);margin-top:4px;font-family:var(--mono)}
+
+/* ---------- проверка честности ---------- */
+details.verify{margin-top:14px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:10px 12px;text-align:left}
+details.verify summary{display:flex;align-items:center;gap:7px;font-size:10.5px;font-weight:600;
+  color:var(--accent);cursor:pointer;list-style:none}
+details.verify summary svg{width:14px;height:14px}
+details.verify pre{font-size:9px;color:var(--text-3);margin:8px 0 0;white-space:pre-wrap;
+  word-break:break-all;line-height:1.5}
+details.verify .v-f{font-size:9.5px;color:var(--text-3);margin-top:6px;font-family:var(--mono)}
+
+/* ---------- колесо апгрейда ---------- */
+.wheel-zone{display:flex;flex-direction:column;align-items:center;margin-top:4px}
+.wheel-wrap{position:relative;width:min(78vw,300px);aspect-ratio:1}
+.wheel-wrap canvas{width:100%;height:100%;display:block}
+.wheel-pointer{position:absolute;top:-9px;left:50%;translate:-50% 0;width:0;height:0;z-index:3;
+  border:9px solid transparent;border-top:15px solid var(--gold);
+  filter:drop-shadow(0 0 7px rgba(240,195,78,.75))}
+.wheel-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;pointer-events:none;z-index:2}
+.wc-chance{font-size:27px;font-weight:700;color:var(--gold);
+  text-shadow:0 0 22px rgba(240,195,78,.35)}
+.wc-lbl{font-size:8.5px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--text-3);margin-top:3px}
+.up-formula{margin-top:12px;font-size:9.5px;color:var(--text-3);text-align:center}
+
+/* ---------- источник/цель, выбор ---------- */
+.up-diff{display:flex;align-items:center;gap:10px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-md);padding:13px;margin:14px 0;
+  box-shadow:var(--shadow-card)}
+.ud-box{flex:1;text-align:center;min-width:0}
+.ud-box .gimg{width:52px;height:52px;margin:0 auto 7px;border-radius:11px}
+.ud-lbl{font-size:8.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--text-3)}
+.ud-name{font-size:11px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ud-val{font-family:var(--mono);font-size:11.5px;color:var(--text-2);margin-top:3px}
+.ud-arrow{color:var(--accent);flex:0 0 auto}
+.ud-arrow svg{width:18px;height:18px}
+.up-spin{margin-top:2px}
+
+.pick-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none}
+.pick-row::-webkit-scrollbar{display:none}
+.pick-card{flex:0 0 96px;background:var(--surface);border:1px solid var(--line);
+  border-radius:var(--r-md);padding:9px 8px;text-align:center;position:relative;
+  transition:border-color .15s,box-shadow .15s,transform .1s;animation:cardin .25s ease backwards}
+.pick-card:active{transform:scale(.96)}
+.pick-card.sel{border-color:rgba(110,123,255,.65);box-shadow:0 0 0 2px var(--accent-soft),
+  0 8px 24px -10px rgba(110,123,255,.4)}
+.pick-card .gimg{width:54px;height:54px;margin:0 auto 7px;border-radius:11px}
+.pick-name{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pick-price{font-family:var(--mono);font-size:10px;color:var(--gold);margin-top:2px}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick-grid .pick-card{flex:auto}
+
+/* ---------- контракты ---------- */
+.c-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.c-grid .pick-card{flex:auto}
+.c-check{position:absolute;top:7px;right:7px;width:19px;height:19px;border-radius:50%;
+  border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;
+  color:transparent;background:rgba(10,12,16,.65);transition:.14s;z-index:2}
+.c-check svg{width:11px;height:11px}
+.pick-card.sel .c-check{background:var(--accent);color:#fff;border-color:var(--accent)}
+.c-sum{margin-top:14px}
+
+/* ---------- задания ---------- */
+.bonus-card{position:relative;overflow:hidden;border-radius:var(--r-lg);padding:16px;
+  background:linear-gradient(135deg,rgba(240,195,78,.10),var(--surface) 55%);
+  border:1px solid rgba(240,195,78,.28);box-shadow:var(--shadow-card)}
+.bc-head{display:flex;align-items:center;gap:11px}
+.bc-head svg{width:26px;height:26px;color:var(--gold);flex:0 0 26px;
+  filter:drop-shadow(0 0 8px rgba(240,195,78,.5))}
+.bc-title{font-size:15px;font-weight:700}
+.bc-sub{font-size:10px;color:var(--text-2);font-family:var(--mono);margin-top:2px}
+.streak{display:flex;gap:6px;margin:13px 0 4px}
+.st-day{width:32px;height:32px;border-radius:10px;border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:center;color:var(--text-3);
+  background:var(--surface)}
+.st-day svg{width:14px;height:14px}
+.st-day.done{color:var(--gold);border-color:rgba(240,195,78,.45);
+  background:rgba(240,195,78,.09);box-shadow:0 0 10px rgba(240,195,78,.18) inset}
+.bc-btn{margin-top:10px}
+.task-row{display:flex;align-items:center;gap:12px;padding:13px 14px;background:var(--surface);
+  border:1px solid var(--line);border-radius:var(--r-md);margin-bottom:8px;
+  box-shadow:var(--shadow-card)}
+.task-row .tl-ic{background:var(--accent-soft);color:var(--accent)}
+.t-body{flex:1;min-width:0}
+.t-title{font-weight:600;font-size:12.5px}
+.t-bar{height:3.5px;border-radius:2px;background:var(--surface-3);margin-top:7px;overflow:hidden}
+.t-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+.t-sub{font-size:9px;color:var(--text-3);font-family:var(--mono);margin-top:5px}
+.t-claim{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:8px 12px;
+  border-radius:10px;background:var(--accent-soft);color:var(--accent);font-weight:700;
+  font-size:11px;border:1px solid rgba(110,123,255,.35)}
+.t-claim svg{width:12px;height:12px}
+.t-claim:disabled{opacity:.45;pointer-events:none}
+.task-row.done .t-claim{background:rgba(61,220,151,.12);color:var(--green);
+  border-color:rgba(61,220,151,.4)}
+
+/* ---------- история ---------- */
+.hist-row{margin-bottom:8px}
+.hist-img{width:46px;height:46px;flex:0 0 46px;border-radius:11px}
+
+@media (max-width:370px){
+  .pick-grid,.c-grid{grid-template-columns:repeat(2,1fr)}
+  .gb-demo{letter-spacing:.06em}
+}
